@@ -123,33 +123,69 @@ for i in range(3):
 algo.stop()
 
 
-# 5. Multi-agent training (requires a multi-agent capable env, skip on CartPole)
-try:
-    from ray.rllib.algorithms.ppo import PPOConfig as PPOConfigMA
-    from ray.rllib.examples.envs.multi_agent import MultiAgentCartPole
+# 5. Multi-agent training (wrap CartPole in a simple multi-agent wrapper)
+from ray.rllib.algorithms.ppo import PPOConfig as PPOConfigMA
+from ray.rllib.env.multi_agent_env import MultiAgentEnv
+import gymnasium as gym
 
-    config = (
-        PPOConfigMA()
-        .multi_agent(
-            policies={
-                "policy_0": (None, None, None, {}),
-                "policy_1": (None, None, None, {}),
-            },
-            policy_mapping_fn=lambda agent_id, episode, **kwargs: f"policy_{agent_id}",
+
+from gymnasium.spaces import Dict
+
+
+class MultiCartPole(MultiAgentEnv):
+    """Two agents sharing the same CartPole instance."""
+    def __init__(self, config=None):
+        super().__init__()
+        self.env = gym.make("CartPole-v1")
+        self._agent_ids = {"agent_0", "agent_1"}
+        self.observation_space = Dict({
+            "agent_0": self.env.observation_space,
+            "agent_1": self.env.observation_space,
+        })
+        self.action_space = Dict({
+            "agent_0": self.env.action_space,
+            "agent_1": self.env.action_space,
+        })
+        self._obs = None
+
+    def reset(self, *, seed=None, options=None):
+        obs, info = self.env.reset(seed=seed)
+        self._obs = obs
+        return {"agent_0": obs, "agent_1": obs}, {"agent_0": info, "agent_1": info}
+
+    def step(self, action_dict):
+        obs, rew, term, trunc, info = self.env.step(action_dict["agent_0"])
+        done = term or trunc
+        rew_shared = float(rew) / 2
+        return (
+            {"agent_0": obs, "agent_1": obs},
+            {"agent_0": rew_shared, "agent_1": rew_shared},
+            {"agent_0": done, "agent_1": done},
+            {"agent_0": trunc, "agent_1": trunc},
+            {"agent_0": info, "agent_1": info},
         )
-        .environment(MultiAgentCartPole, env_config={"num_agents": 2})
-        .env_runners(num_env_runners=0)
-        .resources(num_gpus=0)
+
+
+config = (
+    PPOConfigMA()
+    .multi_agent(
+        policies={
+            "policy_0": (None, None, None, {}),
+            "policy_1": (None, None, None, {}),
+        },
+        policy_mapping_fn=lambda agent_id, episode, **kwargs: f"policy_{agent_id}",
     )
+    .environment(MultiCartPole)
+    .env_runners(num_env_runners=0)
+    .resources(num_gpus=0)
+)
 
-    algo = config.build_algo()
-    for i in range(2):
-        result = algo.train()
-        print(f"5. Multi-agent iteration {i}: "
-              f"reward_mean={get_reward(result):.2f}")
+algo = config.build_algo()
+for i in range(2):
+    result = algo.train()
+    print(f"5. Multi-agent iteration {i}: "
+          f"reward_mean={get_reward(result):.2f}")
 
-    algo.stop()
-except Exception as e:
-    print(f"5. Multi-agent: skipped ({e})")
+algo.stop()
 
 ray.shutdown()

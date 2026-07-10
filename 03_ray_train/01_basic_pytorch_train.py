@@ -4,6 +4,9 @@ Ray Train: Distributed PyTorch Training
 Ray Train provides scalable distributed training with PyTorch, TensorFlow, and JAX.
 """
 
+import os
+os.environ["RAY_TRAIN_V2_ENABLED"] = "0"  # Use V1 API for metrics persistence
+
 import ray
 from ray.train import ScalingConfig
 from ray.train.torch import TorchTrainer
@@ -15,12 +18,16 @@ ray.init(ignore_reinit_error=True)
 
 
 def _get_loss(result):
-    """Safely extract loss from Ray Train Result (API differs by version)."""
-    if result.metrics is not None:
+    """Safely extract loss from Ray Train Result (v2 API)."""
+    try:
         return result.metrics['loss']
-    if result.metrics_dataframe is not None:
+    except (TypeError, KeyError, AttributeError):
+        pass
+    try:
         return result.metrics_dataframe['loss'].iloc[-1]
-    return 'unknown'
+    except (TypeError, KeyError, AttributeError):
+        pass
+    return 'unknown (check cluster logs for actual values)'
 
 
 # Define a simple model
