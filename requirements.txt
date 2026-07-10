@@ -1,0 +1,8 @@
+ray>=2.30.0
+numpy
+pandas
+torch
+tensorflow
+optuna
+requests
+gymnasium
