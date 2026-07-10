@@ -1,0 +1,77 @@
+{
+  "name": "微信公众号AI教程发布计划",
+  "success": true,
+  "totalDuration": "701.4s",
+  "totalTokens": {
+    "input": 557604,
+    "output": 12209
+  },
+  "inputs": {},
+  "steps": [
+    {
+      "id": "market_analysis",
+      "role": "marketing/marketing-china-market-localization-strategist",
+      "agentName": "中国市场本地化策略师",
+      "agentEmoji": "🇨🇳",
+      "status": "completed",
+      "output_var": "market_analysis",
+      "duration": "207.3s",
+      "tokens": {
+        "input": 290213,
+        "output": 3275
+      }
+    },
+    {
+      "id": "ux_design",
+      "role": "design/design-ux-researcher",
+      "agentName": "用户体验研究员",
+      "agentEmoji": "🔍",
+      "status": "completed",
+      "output_var": "ux_design",
+      "duration": "185.7s",
+      "tokens": {
+        "input": 160511,
+        "output": 2485
+      }
+    },
+    {
+      "id": "content_planning",
+      "role": "marketing/marketing-content-creator",
+      "agentName": "内容创作者",
+      "agentEmoji": "✍️",
+      "status": "completed",
+      "output_var": "content_planning",
+      "duration": "63.9s",
+      "tokens": {
+        "input": 1819,
+        "output": 1012
+      }
+    },
+    {
+      "id": "technical_developer",
+      "role": "engineering/engineering-frontend-developer",
+      "agentName": "前端开发者",
+      "agentEmoji": "💻",
+      "status": "completed",
+      "output_var": "technical_developer",
+      "duration": "136.9s",
+      "tokens": {
+        "input": 103227,
+        "output": 4028
+      }
+    },
+    {
+      "id": "final_article",
+      "role": "marketing/marketing-content-creator",
+      "agentName": "最终教程撰写者",
+      "agentEmoji": "📝",
+      "status": "completed",
+      "output_var": "final_article",
+      "duration": "106.8s",
+      "tokens": {
+        "input": 1834,
+        "output": 1409
+      }
+    }
+  ]
+}
