@@ -69,23 +69,26 @@ best = results.get_best_result(metric="score", mode="max")
 print(f"2. ASHA: best config={best.config}, score={best.metrics['score']}")
 
 
-# 3. Optuna search algorithm
-tuner = Tuner(
-    train_fn,
-    param_space={
-        "lr": tune.loguniform(1e-4, 1e-1),
-        "batch_size": tune.choice([16, 32, 64]),
-    },
-    tune_config=TuneConfig(
-        metric="score",
-        mode="max",
-        num_samples=10,
-        search_alg=OptunaSearch(),
-    ),
-)
-results = tuner.fit()
-best = results.get_best_result(metric="score", mode="max")
-print(f"3. Optuna: best config={best.config}, score={best.metrics['score']}")
+# 3. Optuna search algorithm (requires optuna installed)
+try:
+    tuner = Tuner(
+        train_fn,
+        param_space={
+            "lr": tune.loguniform(1e-4, 1e-1),
+            "batch_size": tune.choice([16, 32, 64]),
+        },
+        tune_config=TuneConfig(
+            metric="score",
+            mode="max",
+            num_samples=10,
+            search_alg=OptunaSearch(),
+        ),
+    )
+    results = tuner.fit()
+    best = results.get_best_result(metric="score", mode="max")
+    print(f"3. Optuna: best config={best.config}, score={best.metrics['score']}")
+except (ImportError, AssertionError):
+    print("3. Optuna: skipped (optuna not installed)")
 
 
 # 4. Population Based Training (PBT)

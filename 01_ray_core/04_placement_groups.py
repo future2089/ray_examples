@@ -34,7 +34,7 @@ print(f"1. PACK placement group (all on same node): {nodes}")
 
 
 # 2. SPREAD placement group (distribute across nodes)
-pg_spread = placement_group([{"CPU": 1}, {"CPU": 1}], strategy="SPREAD")
+pg_spread = placement_group([{"CPU": 2}, {"CPU": 2}], strategy="SPREAD")
 ray.get(pg_spread.ready())
 
 tasks = [
@@ -50,7 +50,7 @@ print(f"2. SPREAD placement group: {nodes}")
 
 
 # 3. STRICT_PACK: all bundles on the exact same node
-pg_strict = placement_group([{"CPU": 1}, {"CPU": 1}], strategy="STRICT_PACK")
+pg_strict = placement_group([{"CPU": 2}, {"CPU": 2}], strategy="STRICT_PACK")
 ray.get(pg_strict.ready())
 
 

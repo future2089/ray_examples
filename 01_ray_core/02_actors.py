@@ -99,8 +99,8 @@ class GlobalState:
         return self.state.get(k)
 
 
-GlobalState.options(name="global_store").remote()
-store = ray.get_actor("global_store")
+store = GlobalState.options(name="global_store").remote()
+ray.get(store.set.remote("_wait", True))
 ray.get(store.set.remote("key1", "value1"))
 print(f"5. Named actor: {ray.get(store.get.remote('key1'))}")
 

@@ -10,6 +10,16 @@ from ray.rllib.algorithms.ppo import PPOConfig
 ray.init(ignore_reinit_error=True)
 
 
+def get_reward(result):
+    """Extract episode reward mean from RLlib result (different versions vary)."""
+    for key in ['env_runners', 'evaluation', 'sampler_results']:
+        if key in result and 'episode_reward_mean' in result[key]:
+            return result[key]['episode_reward_mean']
+    if 'episode_reward_mean' in result:
+        return result['episode_reward_mean']
+    return result.get('env_runners', {}).get('episode_reward_mean', 0.0)
+
+
 # 1. Basic PPO training
 config = (
     PPOConfig()
@@ -23,11 +33,11 @@ config = (
     .resources(num_gpus=0)
 )
 
-algo = config.build()
+algo = config.build_algo()
 for i in range(5):
     result = algo.train()
     print(f"1. PPO iteration {i}: "
-          f"episode_reward_mean={result['env_runners']['episode_reward_mean']:.2f}")
+          f"episode_reward_mean={get_reward(result):.2f}")
 
 algo.stop()
 
@@ -41,7 +51,7 @@ config = (
     .resources(num_gpus=0)
 )
 
-algo = config.build()
+algo = config.build_algo()
 for i in range(3):
     result = algo.train()
 
@@ -62,11 +72,11 @@ config = (
     .resources(num_gpus=0)
 )
 
-algo = config.build()
+algo = config.build_algo()
 for i in range(3):
     result = algo.train()
     print(f"3. DQN iteration {i}: "
-          f"episode_reward_mean={result['env_runners']['episode_reward_mean']:.2f}")
+          f"episode_reward_mean={get_reward(result):.2f}")
 
 algo.stop()
 
@@ -104,38 +114,42 @@ config = (
     .resources(num_gpus=0)
 )
 
-algo = config.build()
+algo = config.build_algo()
 for i in range(3):
     result = algo.train()
     print(f"4. Custom env iteration {i}: "
-          f"episode_reward_mean={result['env_runners']['episode_reward_mean']:.2f}")
+          f"episode_reward_mean={get_reward(result):.2f}")
 
 algo.stop()
 
 
-# 5. Multi-agent training
-from ray.rllib.algorithms.ppo import PPOConfig as PPOConfigMA
+# 5. Multi-agent training (requires a multi-agent capable env, skip on CartPole)
+try:
+    from ray.rllib.algorithms.ppo import PPOConfig as PPOConfigMA
+    from ray.rllib.examples.envs.multi_agent import MultiAgentCartPole
 
-config = (
-    PPOConfigMA()
-    .multi_agent(
-        policies={
-            "policy_0": (None, None, None, {}),
-            "policy_1": (None, None, None, {}),
-        },
-        policy_mapping_fn=lambda agent_id, episode, **kwargs: f"policy_{agent_id}",
+    config = (
+        PPOConfigMA()
+        .multi_agent(
+            policies={
+                "policy_0": (None, None, None, {}),
+                "policy_1": (None, None, None, {}),
+            },
+            policy_mapping_fn=lambda agent_id, episode, **kwargs: f"policy_{agent_id}",
+        )
+        .environment(MultiAgentCartPole, env_config={"num_agents": 2})
+        .env_runners(num_env_runners=0)
+        .resources(num_gpus=0)
     )
-    .environment("CartPole-v1")
-    .env_runners(num_env_runners=0)
-    .resources(num_gpus=0)
-)
 
-algo = config.build()
-for i in range(2):
-    result = algo.train()
-    print(f"5. Multi-agent iteration {i}: "
-          f"reward_mean={result['env_runners']['episode_reward_mean']:.2f}")
+    algo = config.build_algo()
+    for i in range(2):
+        result = algo.train()
+        print(f"5. Multi-agent iteration {i}: "
+              f"reward_mean={get_reward(result):.2f}")
 
-algo.stop()
+    algo.stop()
+except Exception as e:
+    print(f"5. Multi-agent: skipped ({e})")
 
 ray.shutdown()

@@ -22,16 +22,18 @@ nodes = ray.nodes()
 for node in nodes:
     print(f"2. Node: alive={node['Alive']}, "
           f"resources={node['Resources']}, "
-          f"node_id={node['NodeID'].hex()}")
+          f"node_id={node['NodeID']}")
 
 
-# 3. Namespace isolation
-@ray.remote(namespace="ns1")
-def ns_func():
-    return ray.get_runtime_context().namespace
+# 3. Namespace isolation (via actor, namespace is not valid for remote functions)
+@ray.remote
+class NSWorker:
+    def get_ns(self):
+        return ray.get_runtime_context().namespace
 
 
-result = ray.get(ns_func.remote())
+ns_worker = NSWorker.remote()
+result = ray.get(ns_worker.get_ns.remote())
 print(f"3. Namespace: {result}")
 
 
@@ -57,7 +59,7 @@ if "ray.util.scheduling_strategies" in dir():
 ctx = ray.get_runtime_context()
 print(f"6. Runtime context: "
       f"job_id={ctx.get_job_id()}, "
-      f"node_id={ctx.get_node_id().hex()}, "
+      f"node_id={ctx.get_node_id()}, "
       f"namespace={ctx.namespace}")
 
 

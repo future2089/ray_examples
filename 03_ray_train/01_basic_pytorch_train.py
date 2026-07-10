@@ -14,6 +14,15 @@ import numpy as np
 ray.init(ignore_reinit_error=True)
 
 
+def _get_loss(result):
+    """Safely extract loss from Ray Train Result (API differs by version)."""
+    if result.metrics is not None:
+        return result.metrics['loss']
+    if result.metrics_dataframe is not None:
+        return result.metrics_dataframe['loss'].iloc[-1]
+    return 'unknown'
+
+
 # Define a simple model
 class LinearModel(nn.Module):
     def __init__(self):
@@ -55,7 +64,7 @@ trainer = TorchTrainer(
     scaling_config=ScalingConfig(num_workers=1, use_gpu=False),
 )
 result = trainer.fit()
-print(f"1. Single-worker training: loss={result.metrics['loss']}")
+print(f"1. Single-worker training: loss={_get_loss(result)}")
 
 
 # 2. Multi-worker data parallel training
@@ -64,7 +73,7 @@ trainer = TorchTrainer(
     scaling_config=ScalingConfig(num_workers=2, use_gpu=False),
 )
 result = trainer.fit()
-print(f"2. Multi-worker training: loss={result.metrics['loss']}")
+print(f"2. Multi-worker training: loss={_get_loss(result)}")
 
 
 # 3. Distributed DataParallel (DDP) with custom dataset
@@ -100,7 +109,7 @@ trainer = TorchTrainer(
     scaling_config=ScalingConfig(num_workers=2, use_gpu=False),
 )
 result = trainer.fit()
-print(f"3. DDP training: loss={result.metrics['loss']}")
+print(f"3. DDP training: loss={_get_loss(result)}")
 
 
 # 4. Checkpointing
